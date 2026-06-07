@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>美团生活规划助手</title>
+    <style>
+        /* ═══════════════════════════════════════
+           全局样式
+           ═══════════════════════════════════════ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #f0f2f5;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* ═══════════════════════════════════════
+           主容器
+           ═══════════════════════════════════════ */
+        .app {
+            width: 480px;
+            max-width: 100vw;
+            height: 100vh;
+            max-height: 800px;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 40px rgba(0,0,0,0.08);
+            border-radius: 0;
+        }
+
+        @media (min-width: 600px) {
+            .app {
+                border-radius: 16px;
+                height: 90vh;
+            }
+        }
+
+        /* ═══════════════════════════════════════
+           头部
+           ═══════════════════════════════════════ */
+        .header {
+            background: linear-gradient(135deg, #FFD100, #FFE082);
+            color: #fff;
+            padding: 20px 24px;
+            border-radius: 0;
+            flex-shrink: 0;
+        }
+
+        @media (min-width: 600px) {
+            .header {
+                border-radius: 16px 16px 0 0;
+            }
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        /* ═══════════════════════════════════════
+           聊天区域
+           ═══════════════════════════════════════ */
+        .chat {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .chat::-webkit-scrollbar {
+            width: 4px;
+        }
+        .chat::-webkit-scrollbar-thumb {
+            background: #ddd;
+            border-radius: 4px;
+        }
+
+        /* ── 消息气泡 ── */
+        .message {
+            max-width: 85%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+        }
+        .message.agent {
+            align-self: flex-start;
+        }
+
+        .message .bubble {
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .message.user .bubble {
+            background: #FFD100;
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.agent .bubble {
+            background: #f5f6f8;
+            color: #333;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message .time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+            padding: 0 4px;
+        }
+        .message.user .time {
+            text-align: right;
+        }
+
+        /* ── 消息内的卡片样式 ── */
+        .bubble .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 8px 0;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+
+        .bubble .card-title {
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 6px;
+            color: #FFD100;
+        }
+
+        .bubble .card-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            font-size: 13px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .bubble .card-item:last-child {
+            border-bottom: none;
+        }
+        .bubble .card-item .label {
+            color: #888;
+        }
+        .bubble .card-item .value {
+            color: #333;
+            font-weight: 500;
+        }
+
+        /* ── 方案文本 ── */
+        .bubble .plan-text {
+            white-space: pre-wrap;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .bubble .plan-text strong {
+            color: #FFD100;
+        }
+
+        .bubble .plan-text h2 {
+            font-size: 17px;
+            color: #FFD100;
+            margin: 16px 0 8px;
+            font-weight: 700;
+        }
+
+        .bubble .plan-text h3 {
+            font-size: 15px;
+            color: #FFD100;
+            margin: 12px 0 6px;
+        }
+
+        .bubble .plan-text hr {
+            border: none;
+            border-top: 1px solid #e0e0e0;
+            margin: 12px 0;
+        }
+
+        .bubble .plan-text table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0;
+            font-size: 12px;
+        }
+        .bubble .plan-text th,
+        .bubble .plan-text td {
+            padding: 6px 10px;
+            border: 1px solid #e0e0e0;
+            text-align: left;
+        }
+        .bubble .plan-text th {
+            background: #FFF8E1;
+            font-weight: 600;
+        }
+
+        .bubble .plan-text blockquote {
+            margin: 6px 0;
+            padding: 4px 12px;
+            border-left: 3px solid #FFD100;
+            color: #666;
+            font-size: 12px;
+            background: #fffaf5;
+            border-radius: 0 4px 4px 0;
+        }
+
+        /* ── 执行结果 ── */
+        .bubble .result-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+            font-size: 13px;
+        }
+        .bubble .result-item .icon {
+            font-size: 16px;
+        }
+        .bubble .result-item.success { color: #52c41a; }
+        .bubble .result-item.fail    { color: #ff4d4f; }
+        .bubble .result-item.waiting { color: #faad14; }
+
+        /* ── 总结消息 ── */
+        .bubble .summary-text {
+            font-size: 14px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+
+        /* ── 按钮组 ── */
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary {
+            background: #FFD100;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #FFC107;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: #FFD100;
+            border: 1.5px solid #FFD100;
+        }
+        .btn-outline:hover {
+            background: #FFF8E1;
+        }
+
+        .btn-plan {
+            background: #FFD100;
+            color: #333;
+            border: 1.5px solid #FFD100;
+            font-weight: 600;
+        }
+        .btn-plan:hover {
+            background: #FFC107;
+        }
+
+        .btn-text {
+            background: transparent;
+            color: #999;
+            text-decoration: underline;
+            font-size: 12px;
+        }
+        .btn-text:hover {
+            color: #666;
+        }
+
+        /* ── 修改输入框 ── */
+        .revise-input {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .revise-input input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1.5px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 13px;
+            outline: none;
+        }
+        .revise-input input:focus {
+            border-color: #FFD100;
+        }
+        .revise-input .btn {
+            padding: 8px 16px;
+        }
+
+        /* ── 打字指示器 ── */
+        .typing {
+            align-self: flex-start;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 12px 16px;
+            background: #f5f6f8;
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .typing .dot {
+            width: 7px;
+            height: 7px;
+            background: #bbb;
+            border-radius: 50%;
+            animation: bounce 1.2s infinite;
+        }
+        .typing .dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing .dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-6px); }
+        }
+
+        /* ═══════════════════════════════════════
+           输入区域
+           ═══════════════════════════════════════ */
+        .input-area {
+            padding: 16px 20px;
+            border-top: 1px solid #f0f0f0;
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+            background: #fff;
+            border-radius: 0 0 16px 16px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1.5px solid #e0e0e0;
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-area input:focus {
+            border-color: #FFD100;
+        }
+        .input-area input:disabled {
+            background: #f5f5f5;
+        }
+
+        .input-area .send-btn {
+            width: 42px;
+            height: 42px;
+            border: none;
+            border-radius: 50%;
+            background: #FFD100;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .input-area .send-btn:hover {
+            background: #FFC107;
+        }
+        .input-area .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* ═══════════════════════════════════════
+           提示示例（输入框下方）
+           ═══════════════════════════════════════ */
+        .examples {
+            display: flex;
+            gap: 8px;
+            padding: 8px 20px 12px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .examples .chip {
+            padding: 4px 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #888;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .examples .chip:hover {
+            border-color: #FFD100;
+            color: #FFD100;
+        }
+
+        /* ═══════════════════════════════════════
+           响应式
+           ═══════════════════════════════════════ */
+        @media (max-width: 599px) {
+            .app {
+                height: 100vh;
+                max-height: none;
+                border-radius: 0;
+            }
+            .header {
+                border-radius: 0;
+                padding: 16px 20px;
+            }
+            .header h1 { font-size: 18px; }
+            .chat { padding: 16px; }
+            .input-area { padding: 12px 16px; }
+            .examples { padding: 6px 16px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app">
+
+    <!-- 头部 -->
+    <div class="header">
+        <h1>🍽️ 美团生活规划助手</h1>
+        <p>告诉我想怎么玩，我来安排整个下午的吃喝玩乐</p>
+    </div>
+
+    <!-- 聊天区 -->
+    <div class="chat" id="chat">
+        <!-- 欢迎消息 -->
+        <div class="message agent">
+            <div class="bubble">
+                你好！我是美团生活规划助手 🎉<br>
+                告诉我你的需求，我来安排今天的行程～<br><br>
+                比如：<br>
+                📌 <em>"和老婆孩子出去玩"</em><br>
+                📌 <em>"和几个朋友（2男2女）出去聚聚"</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快捷示例 -->
+    <div class="examples" id="examples">
+        <span class="chip" onclick="quickInput('和老婆孩子出去玩，帮我安排一下')">👨‍👩‍👧 家庭出游</span>
+        <span class="chip" onclick="quickInput('和4个朋友（2男2女）出去玩，帮我安排几个小时的行程')">👫 朋友聚会</span>
+    </div>
+
+    <!-- 输入区 -->
+    <div class="input-area">
+        <input type="text" id="input" placeholder="说说的你的想法..."
+               onkeydown="if(event.key==='Enter') onInputEnter()">
+        <button class="send-btn" id="sendBtn" onclick="onInputEnter()">➤</button>
+    </div>
+
+</div>
+
+<script>
+    // ═══════════════════════════════════════════
+    // 状态
+    // ═══════════════════════════════════════════
+    let sessionId = '';
+    let isWaiting = false;
+    let isPlanning = false;   // 是否在等待用户确认/修改方案
+    let currentStage = 'new'; // 当前会话阶段: new / plan / executed / done
+
+    // ═══════════════════════════════════════════
+    // 工具函数
+    // ═══════════════════════════════════════════
+
+    function scrollBottom() {
+        const chat = document.getElementById('chat');
+        setTimeout(() => chat.scrollTop = chat.scrollHeight, 50);
+    }
+
+    function now() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    }
+
+    function addMessage(role, html) {
+        const chat = document.getElementById('chat');
+        const div = document.createElement('div');
+        div.className = `message ${role}`;
+        div.innerHTML = `
+            <div class="bubble">${html}</div>
+            <div class="time">${now()}</div>
+        `;
+        chat.appendChild(div);
+        scrollBottom();
+    }
+
+    function showTyping() {
+        const chat = document.getElementById('chat');
+        const div = document.createElement('div');
+        div.className = 'typing';
+        div.id = 'typing';
+        div.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+        chat.appendChild(div);
+        scrollBottom();
+    }
+
+    function hideTyping() {
+        const el = document.getElementById('typing');
+        if (el) el.remove();
+    }
+
+    function hideExamples() {
+        const el = document.getElementById('examples');
+        if (el) el.style.display = 'none';
+    }
+
+    function showExamples() {
+        const el = document.getElementById('examples');
+        if (el) el.style.display = '';
+    }
+
+    function setBusy(busy) {
+        isWaiting = busy;
+        document.getElementById('input').disabled = busy;
+        document.getElementById('sendBtn').disabled = busy;
+    }
+
+    // ═══════════════════════════════════════════
+    // 快速输入
+    // ═══════════════════════════════════════════
+
+    function quickInput(text) {
+        document.getElementById('input').value = text;
+        send();
+    }
+
+    // ═══════════════════════════════════════════
+    // 发送消息
+    // ═══════════════════════════════════════════
+
+    // 输入框回车分发：有方案时发修改，没方案时发新需求
+    function onInputEnter() {
+        if (isPlanning) {
+            revisePlan();
+        } else {
+            send();
+        }
+    }
+
+    async function send() {
+        const input = document.getElementById('input');
+        const text = input.value.trim();
+        if (!text || isWaiting) return;
+
+        input.value = '';
+        addMessage('user', text);
+        hideExamples();  // 开始对话后不再需要快捷入口
+
+        setBusy(true);
+        showTyping();
+
+        try {
+            // ── 第一轮：发需求 → 拿方案 ──
+            const res1 = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    message: text,
+                })
+            });
+            const data1 = await res1.json();
+            sessionId = data1.session_id;
+            hideTyping();
+
+            // 显示场景分析 + 方案
+            renderAgentResponse(data1);
+
+        } catch (err) {
+            hideTyping();
+            addMessage('agent', '😅 出错了，请稍后再试');
+            setBusy(false);
+        }
+    }
+
+    // ═══════════════════════════════════════════
+    // 渲染 Agent 回复（第一轮）
+    // ═══════════════════════════════════════════
+
+    function renderAgentResponse(data) {
+        let html = '';
+
+        // ── 追加请求结果（执行后 followup）──
+        if (data.stage === 'followup') {
+            currentStage = 'executed';  // 追加完仍处于已执行状态，可继续追加
+            html += '<strong>📌 已处理你的追加请求</strong>';
+            if (data.execution && data.execution.length > 0) {
+                html += '<div style="margin-top:8px;">';
+                for (const r of data.execution) {
+                    const result = r.result || {};
+                    const st = result.status || '';
+                    let icon = st === 'success' ? '✅' : '❌';
+                    let cls = st === 'success' ? 'success' : 'fail';
+                    let label = '';
+                    if (r.tool === 'make_reservation') label = '预约：' + (result.message || '');
+                    else if (r.tool === 'order_cake_or_flowers') label = '配送：' + (result.status_text || '');
+                    else label = r.tool + '：' + st;
+                    html += `<div class="result-item ${cls}"><span class="icon">${icon}</span>${label}</div>`;
+                }
+                html += '</div>';
+            }
+            if (data.message) {
+                html += `<div style="margin-top:6px;font-size:13px;color:#555;">${markdownToHtml(data.message)}</div>`;
+            }
+            addMessage('agent', html);
+            isPlanning = false;
+            document.getElementById('input').placeholder = '还可以继续追加需求（如「再加一个蛋糕」）...';
+            setBusy(false);
+            return;
+        }
+
+        // ── 场景信息 ──
+        if (data.scenario) {
+            const s = data.scenario;
+            const sceneName = s.scenario === 'family' ? '家庭出游 👨‍👩‍👧' : '朋友聚会 👫';
+            html += `
+                <div class="card">
+                    <div class="card-title">📋 场景分析</div>
+                    <div class="card-item"><span class="label">场景</span><span class="value">${sceneName}</span></div>
+                    <div class="card-item"><span class="label">人数</span><span class="value">${s.people_count || '?'} 人</span></div>
+                    ${s.has_children ? `<div class="card-item"><span class="label">小孩</span><span class="value">${s.children_age || ''} 岁</span></div>` : ''}
+                    ${s.dietary_restrictions && s.dietary_restrictions.length ?
+                        `<div class="card-item"><span class="label">饮食</span><span class="value">${s.dietary_restrictions.join(', ')}</span></div>` : ''}
+                </div>
+            `;
+        }
+
+        // ── 方案 ──
+        if (data.plan) {
+            html += `
+                <div style="margin-top: 8px;"><strong>📌 推荐方案</strong></div>
+                <div class="plan-text">${markdownToHtml(data.plan)}</div>
+            `;
+        }
+
+        // ── 方案选择 + 确认按钮 ──
+        if (data.stage === 'plan') {
+            html += renderPlanButtons(data.plan);
+        }
+
+        addMessage('agent', html);
+
+        // 如果有方案待确认，切换到"修改模式"
+        if (data.stage === 'plan') {
+            isPlanning = true;
+            currentStage = 'plan';
+            document.getElementById('input').placeholder = '输入修改意见（满意就点上方按钮确认）';
+        }
+
+        setBusy(false);
+    }
+
+    // ═══════════════════════════════════════════
+    // 确认方案
+    // ═══════════════════════════════════════════
+
+    async function doConfirm(planChoice) {
+        if (isWaiting) return;
+        setBusy(true);
+        showTyping();
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    action: 'confirm',
+                    plan_choice: planChoice || '',
+                })
+            });
+            const data = await res.json();
+            hideTyping();
+
+            // ── 渲染执行结果 ──
+            let html = '<strong>🚀 执行结果</strong><div style="margin-top:8px;">';
+
+            let hasError = false;
+            let allSuccess = true;
+            let finalSteps = [];
+
+            if (data.execution) {
+                // 只显示最终结果（预约、下单），隐藏中间检查过程
+                finalSteps = data.execution.filter(r =>
+                    r.tool === 'make_reservation' || r.tool === 'order_cake_or_flowers'
+                );
+                // 只看最终步骤的成败（中间 check_reservation 的 full/waiting 不代表最终结果）
+                for (const r of finalSteps) {
+                    const rs = r.result || {};
+                    if (rs.status !== 'success') { hasError = true; allSuccess = false; }
+                }
+
+                if (finalSteps.length > 0) {
+                    for (const r of finalSteps) {
+                        const result = r.result || {};
+                        const st = result.status || '';
+                        let icon = st === 'success' ? '✅' : '❌';
+                        let cls = st === 'success' ? 'success' : 'fail';
+                        let label = '';
+                        if (r.tool === 'make_reservation') label = '预约成功：' + (result.message || '');
+                        else if (r.tool === 'order_cake_or_flowers') label = '配送：' + (result.status_text || '');
+                        html += `<div class="result-item ${cls}"><span class="icon">${icon}</span>${label}</div>`;
+                    }
+                } else {
+                    // finalSteps 为空 → 首选不可用，LLM 只做了探查没预约
+                    // 从 check_reservation 结果中提取备选供用户点选
+                    const checks = data.execution.filter(r => r.tool === 'check_reservation');
+                    html += `<div style="margin-top:4px;font-size:13px;color:#888;">首选餐厅不可用，以下是探查到的备选：</div>`;
+                    // 去重（同一餐厅+时间）
+                    const seen = new Set();
+                    const alternatives = [];
+                    for (const r of checks) {
+                        const rs = r.result || {};
+                        const key = (r.args.restaurant_name || '') + '|' + (r.args.datetime || '');
+                        if (!seen.has(key) && (rs.status === 'available' || rs.status === 'waiting')) {
+                            seen.add(key);
+                            alternatives.push(r);
+                        }
+                    }
+                    if (alternatives.length > 0) {
+                        html += `<div class="btn-group" style="margin-top:6px;">`;
+                        for (const alt of alternatives.slice(0, 5)) {
+                            const rs = alt.result || {};
+                            const name = alt.args.restaurant_name || '';
+                            const time = alt.args.datetime || '';
+                            const label = rs.status === 'waiting'
+                                ? `⏳ ${name} ${time}（排队${rs.waiting_time_minutes || '?'}分钟）`
+                                : `✅ ${name} ${time}`;
+                            const cls = rs.status === 'waiting' ? 'btn-outline' : 'btn-plan';
+                            const escName = name.replace(/'/g, "\\'");
+                            html += `<button class="btn ${cls}" onclick="bookAlternative('${escName}', '${time}', ${alt.args.people_count || 2})" style="font-size:12px;">${label}</button>`;
+                        }
+                        html += `</div>`;
+                    } else {
+                        html += `<div class="result-item fail"><span class="icon">❌</span>所有餐厅均无空位</div>`;
+                    }
+                }
+            }
+            html += '</div>';
+
+            // ── 根据执行结果决定下一步 ──
+            if (hasError) {
+                // 有失败 → 保持规划模式，让用户选择怎么办
+                isPlanning = true;
+                document.getElementById('input').placeholder = '说说想怎么调整...';
+            } else if (!hasError && finalSteps && finalSteps.length === 0 && data.execution) {
+                // 首选不可用但备选已列出 → 保持等候状态
+                isPlanning = true;
+                document.getElementById('input').placeholder = '👆 点击上方按钮选择餐厅';
+            } else if (allSuccess && data.execution && data.execution.length > 0) {
+                // 全部成功 → 显示"发送给朋友"按钮
+                isPlanning = false;
+                currentStage = 'executed';
+                document.getElementById('input').placeholder = '还可以追加需求，如「加一个蛋糕」...';
+                html += `
+                    <div style="margin-top:16px;text-align:center;">
+                        <button class="btn btn-primary" onclick="sendSummary()" style="font-size:16px;padding:12px 32px;">
+                            📱 发送给朋友
+                        </button>
+                    </div>
+                `;
+            }
+
+            addMessage('agent', html);
+            setBusy(false);
+
+        } catch (err) {
+            hideTyping();
+            addMessage('agent', '😅 执行出错了，请稍后再试');
+            setBusy(false);
+        }
+    }
+
+    // ═══════════════════════════════════════════
+    // 发送给朋友（生成总结）
+    // ═══════════════════════════════════════════
+
+    async function sendSummary() {
+        if (isWaiting) return;
+        setBusy(true);
+        showTyping();
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    action: 'summarize',
+                })
+            });
+            const data = await res.json();
+            hideTyping();
+
+            let html = `
+                <div class="card" style="background:#FFFDE7;">
+                    <div class="card-title">📱 发给朋友的消息</div>
+                    <div class="summary-text">${markdownToHtml(data.summary || '')}</div>
+                </div>
+            `;
+            addMessage('agent', html);
+            setBusy(false);
+            currentStage = 'done';
+
+        } catch (err) {
+            hideTyping();
+            addMessage('agent', '😅 生成失败，请重试');
+            setBusy(false);
+        }
+    }
+
+    // 快捷反馈（用于执行失败后快速选择调整方案）
+    function quickFeedback(text) {
+        document.getElementById('input').value = text;
+        revisePlan();
+    }
+
+    // ── 用户点击备选餐厅 → 通过 followup 机制预约 ──
+    async function bookAlternative(name, datetime, peopleCount) {
+        if (isWaiting) return;
+        setBusy(true);
+        showTyping();
+
+        const msg = `帮我预约 ${name}，${datetime}，${peopleCount} 位`;
+        addMessage('user', msg);
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    message: msg,
+                })
+            });
+            const data = await res.json();
+            hideTyping();
+
+            // 复用 renderAgentResponse 处理 followup 结果
+            renderAgentResponse(data);
+        } catch (err) {
+            hideTyping();
+            addMessage('agent', '😅 预订出错了，请重试');
+            setBusy(false);
+        }
+    }
+
+    // ═══════════════════════════════════════════
+    // 修改方案（聚焦主输入框）
+    // ═══════════════════════════════════════════
+
+    function showRevise() {
+        const input = document.getElementById('input');
+        input.value = '';
+        input.placeholder = '✏️ 说说想怎么改...';
+        input.focus();
+    }
+
+    async function revisePlan() {
+        const input = document.getElementById('input');
+        const feedback = input.value.trim();
+        if (!feedback) return;
+
+        input.value = '';
+        addMessage('user', feedback);
+
+        setBusy(true);
+        showTyping();
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    action: 'revise',
+                    feedback: feedback,
+                })
+            });
+            const data = await res.json();
+            hideTyping();
+
+            let html = `<div style="color:#888;font-size:13px;margin-bottom:4px;">根据你的意见重新调整了方案：</div>`;
+            if (data.plan) {
+                html += `<div class="plan-text">${markdownToHtml(data.plan)}</div>`;
+            }
+            html += renderPlanButtons(data.plan || '');
+
+            addMessage('agent', html);
+            setBusy(false);
+
+        } catch (err) {
+            hideTyping();
+            addMessage('agent', '😅 出错了，请稍后再试');
+            setBusy(false);
+        }
+    }
+
+    // ═══════════════════════════════════════════
+    // 重新开始
+    // ═══════════════════════════════════════════
+
+    function startNew() {
+        sessionId = '';
+        isPlanning = false;
+        currentStage = 'new';
+        document.getElementById('input').placeholder = '说说的你的想法...';
+        document.getElementById('chat').innerHTML = `
+            <div class="message agent">
+                <div class="bubble">
+                    你好！我是美团生活规划助手 🎉<br>
+                    告诉我你的需求，我来安排今天下午的行程～<br><br>
+                    比如：<br>
+                    📌 <em>"和老婆孩子出去玩"</em><br>
+                    📌 <em>"和几个朋友（2男2女）出去聚聚"</em>
+                </div>
+            </div>
+        `;
+        document.getElementById('input').value = '';
+        document.getElementById('input').focus();
+        showExamples();
+    }
+
+    // ═══════════════════════════════════════════
+    // 方案选择按钮（检测方案一/二/三，显示对应按钮）
+    // ═══════════════════════════════════════════
+
+    function renderPlanButtons(planText) {
+        if (!planText) return '';
+
+        const planNames = [];
+        const regex = /方案[一二三]/g;
+        let match;
+        while ((match = regex.exec(planText)) !== null) {
+            const name = match[0];
+            if (!planNames.includes(name)) planNames.push(name);
+        }
+
+        let html = '';
+        if (planNames.length >= 2) {
+            html += `<div style="margin-top: 10px;font-size: 13px;color: #888;">👇 选一个方案执行：</div>`;
+            html += `<div class="btn-group">`;
+            const emojis = ['🥇', '🥈', '🥉'];
+            planNames.forEach((name, i) => {
+                html += `<button class="btn btn-plan" onclick="doConfirm('${name}')">${emojis[i] || ''} ${name} → 执行</button>`;
+            });
+            html += `<button class="btn btn-outline" onclick="showRevise()">✏️ 自己描述</button>`;
+            html += `</div>`;
+        } else {
+            html += `
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="doConfirm()">✅ 确认执行</button>
+                    <button class="btn btn-outline" onclick="showRevise()">✏️ 修改</button>
+                </div>
+            `;
+        }
+        return html;
+    }
+
+    // ═══════════════════════════════════════════
+    // HTML 转义（防止渲染问题）
+    // ═══════════════════════════════════════════
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // 简单的 markdown → HTML 转换（处理方案文本中的格式）
+    function markdownToHtml(text) {
+        // 先转义 HTML
+        let html = escapeHtml(text);
+
+        // ═══ 表格处理 ═══
+        // 找出所有包含 tab 的连续行，如果有 --- 分隔行则视为表格
+        const tables = [];
+        let tableIndex = 0;
+
+        // 把文本按行拆开，逐块处理
+        const lines = html.split('\n');
+        let i = 0;
+        while (i < lines.length) {
+            // 找连续的、包含 tab 或 --- 的行（可能是表格）
+            if (lines[i].includes('\t') || lines[i].includes('---')) {
+                let blockLines = [];
+                let start = i;
+                while (i < lines.length && (lines[i].includes('\t') || lines[i].includes('---'))) {
+                    blockLines.push(lines[i]);
+                    i++;
+                }
+                // 至少2行且包含 --- 分隔行 → 视为表格
+                if (blockLines.length >= 2 && blockLines.some(l => l.includes('---'))) {
+                    const header = blockLines[0];
+                    const makeRow = (line, tag) => {
+                        const cells = line.split('\t').map(c => {
+                            let cell = c.trim();
+                            // 表格单元格内支持 **加粗**
+                            cell = cell.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                            return `<${tag}>${cell}</${tag}>`;
+                        }).join('');
+                        return `<tr>${cells}</tr>`;
+                    };
+                    const thead = makeRow(header, 'th');
+                    const rows = blockLines.slice(1)
+                        .filter(l => !l.includes('---'))
+                        .map(l => makeRow(l, 'td'))
+                        .join('');
+                    const table = `<table><thead>${thead}</thead><tbody>${rows}</tbody></table>`;
+                    tables.push(table);
+                    // 用占位符替换整个表格块
+                    lines.splice(start, i - start, `%%TABLE${tableIndex++}%%`);
+                    i = start + 1;
+                }
+            } else {
+                i++;
+            }
+        }
+        html = lines.join('\n');
+
+        // 匹配：| 标题 | 格式的表格
+        html = html.replace(
+            /^((?:\|[^\n]+\n)+)/gm,
+            (match) => {
+                const rows = match.trim().split('\n').filter(Boolean);
+                if (rows.length < 2) return match;
+                // 去掉分隔行（只含 | - : 空格）
+                const dataRows = rows.filter(r => !/^\|[\s\-:|]+\|$/.test(r));
+                if (dataRows.length === 0) return match;
+                const allRows = dataRows.map((line, i) => {
+                    const tag = i === 0 ? 'th' : 'td';
+                    const cells = line.split('|').filter(c => c.trim() !== '').map(c => {
+                        let cell = c.trim();
+                        // 表格单元格内支持 **加粗**
+                        cell = cell.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                        return `<${tag}>${cell}</${tag}>`;
+                    }).join('');
+                    return `<tr>${cells}</tr>`;
+                }).join('');
+                const table = `<table>${allRows}</table>`;
+                tables.push(table);
+                return `%%TABLE${tableIndex++}%%`;
+            }
+        );
+
+        // > 引用块
+        html = html.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
+
+        // --- 分隔线
+        html = html.replace(/^---+$/gm, '<hr>');
+
+        // 标题：### xxx → h3, ## xxx → h2（LLM 主要用 ###）
+        html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+
+        // **bold**
+        html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+        // 换行转 <br>
+        html = html.replace(/\n/g, '<br>');
+
+        // 清理 HTML 标签内的多余 <br>
+        html = html.replace(/<(table|thead|tbody|tr|th|td|h[23]|blockquote)><br>/g, '<$1>');
+        html = html.replace(/<\/(table|thead|tbody|tr|th|td|h[23]|blockquote)><br>/g, '</$1>');
+
+        // 把表格占位符替换回真实的表格 HTML
+        tables.forEach((table, i) => {
+            html = html.replace(`%%TABLE${i}%%`, table);
+        });
+
+        return html;
+    }
+
+    // ═══════════════════════════════════════════
+    // 焦点
+    // ═══════════════════════════════════════════
+    document.getElementById('input').focus();
+</script>
+
+</body>
+</html>
